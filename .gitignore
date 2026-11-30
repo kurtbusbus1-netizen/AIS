@@ -1,0 +1,23 @@
+# Local secrets and config
+shared/smtp.local.php
+*.local.php
+
+# SQLite databases and backups
+database/*.sqlite
+*.sqlite
+*.sqlite3
+*.db
+*-journal
+*-wal
+*-shm
+database/backup-*
+*.bak
+
+# Runtime logs, uploads, sessions, and cache
+database/logs/
+database/uploads/
+logs/
+uploads/
+sessions/
+cache/
+*.log
