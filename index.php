@@ -1,9 +1,11 @@
 <?php
 // Public landing page: typographic design with live data, no photos.
 require __DIR__ . '/shared/bootstrap.php';
+require __DIR__ . '/shared/modules_api.php';
 
 $u = current_user();
 $term = current_term();
+$modules = sis_get_modules_status(true);
 
 // Live numbers for the stats strip
 $stats = [
@@ -79,11 +81,28 @@ page_header('Home');
       <span class="lp-eyebrow">Built for students and the registrar</span>
       <h2 class="section-title">Everything in one system</h2>
       <p class="lp-body">Students handle their own enrollment, while the registrar manages records, courses, terms, and class schedules from one dashboard.</p>
-      <div class="lp-features lp-features-4">
-        <a class="lp-feature" href="<?= url('5-enrollment/enroll.php') ?>"><span class="lp-ico"><?= icon('plus') ?></span><div><h3>Enrollment</h3><p>Open sections, live seat counts, and instant rule checks.</p></div></a>
-        <a class="lp-feature" href="<?= url('4-classes-scheduling/schedule.php') ?>"><span class="lp-ico"><?= icon('calendar') ?></span><div><h3>Class schedules</h3><p>Weekly timetables, with room and instructor clash checks.</p></div></a>
-        <a class="lp-feature" href="<?= url('3-courses-grades/records.php') ?>"><span class="lp-ico"><?= icon('cap') ?></span><div><h3>Grades and GWA</h3><p>Term and cumulative GWA, remarks, and a printable record.</p></div></a>
-        <a class="lp-feature" href="<?= url('2-student-records/dashboard.php') ?>"><span class="lp-ico"><?= icon('users') ?></span><div><h3>Registrar tools</h3><p>Student records, courses, prerequisites, terms, and accounts.</p></div></a>
+      <div class="lp-features lp-features-3" id="module-cards" data-logged-in="<?= $u ? '1' : '0' ?>">
+        <?php foreach ($modules as $m): ?>
+          <?php if ($m['online'] && $m['url'] !== ''):
+            $cardHref = $u ? url('api/sso_launch.php?module=' . urlencode($m['slug'])) : $m['url'];
+          ?>
+            <a class="lp-feature" href="<?= e($cardHref) ?>" data-module="<?= e($m['slug']) ?>" data-module-url="<?= e($m['url']) ?>">
+              <span class="lp-ico"><?= icon($m['icon']) ?></span>
+              <div>
+                <h3><?= e($m['title']) ?></h3>
+                <p><?= e($m['description']) ?></p>
+              </div>
+            </a>
+          <?php else: ?>
+            <div class="lp-feature lp-feature-offline" data-module="<?= e($m['slug']) ?>" aria-disabled="true">
+              <span class="lp-ico"><?= icon($m['icon']) ?></span>
+              <div>
+                <h3><?= e($m['title']) ?> <span class="chip gray">Offline</span></h3>
+                <p><?= e($m['description']) ?></p>
+              </div>
+            </div>
+          <?php endif; ?>
+        <?php endforeach; ?>
       </div>
     </div>
   </div>
@@ -118,4 +137,5 @@ page_header('Home');
     <div class="lp-cta"><?= $ctaPrimary ?></div>
   </div>
 </section>
+<script>window.addEventListener('pageshow',function(e){if(e.persisted)location.reload();});</script>
 <?php page_footer();

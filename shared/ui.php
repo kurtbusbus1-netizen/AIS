@@ -65,6 +65,10 @@ function icon(string $name, string $cls = ''): string
         'sun' => '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
         'moon' => '<path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/>',
         'panel' => '<rect x="3" y="4" width="18" height="16" rx="2.6"/><path d="M9 4v16"/>',
+        'qr' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+        'mod-projects' => '<rect x="7" y="2.5" width="6" height="3" rx="1"/><path d="M7 4H5a1.8 1.8 0 0 0-1.8 1.8v13.4A1.8 1.8 0 0 0 5 21h6.2M13 4h2a1.8 1.8 0 0 1 1.8 1.8v4.7"/><path d="M5.8 8.7l1 1 1.8-1.9M10.4 9h4M5.8 12.7l1 1 1.8-1.9M10.4 13h3M5.8 16.7l1 1 1.8-1.9M10.4 17h1.4"/><circle cx="17.3" cy="17.3" r="3.4" fill="var(--tt-bg)" stroke="none"/><circle cx="17.3" cy="17.3" r="2.7"/><circle cx="17.3" cy="17.3" r="1"/><path d="M17.3 13.4v1.1M17.3 20.1v1.1M13.4 17.3h1.1M20.1 17.3h1.1M14.5 14.5l.8.8M19.3 19.3l.8.8M20.1 14.5l-.8.8M15.3 19.3l-.8.8"/>',
+        'mod-syllabus' => '<rect x="3" y="5" width="4.2" height="14.5" rx="0.8"/><path d="M3 8h4.2M3 16.5h4.2"/><path d="M7.2 5V3.5h4.4v16H7.2"/><path d="M9.4 7.5v6"/><path d="M11.6 6.5h4.1v13h-4.1"/><path d="M13.2 9.5h1M13.2 11.5h1"/><path d="M15.7 8h2.6v6"/><path d="M13.2 17.4l2.4 2.4 4.9-5.2" stroke="var(--tt-bg)" stroke-width="4.2"/><path d="M13.2 17.4l2.4 2.4 4.9-5.2" stroke-width="2.1"/>',
+        'mod-gradebook' => '<path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h6.5c.8 0 1.5.7 1.5 1.5v13.5c0-.6-.7-1-1.5-1H4a1.5 1.5 0 0 1-1.5-1.5V5.5z"/><path d="M21.5 5.5A1.5 1.5 0 0 0 20 4h-6.5c-.8 0-1.5.7-1.5 1.5v13.5c0-.6.7-1 1.5-1H20a1.5 1.5 0 0 0 1.5-1.5V5.5z"/><path d="M5 8h4.2M5 11h4.2M5 14h3.2"/><path d="M14.2 8l1 1 1.8-1.8M14.2 11.4l1 1 1.8-1.8"/><path d="M15.4 16.8l5-5 1.7 1.7-5 5-2.2.5.5-2.2z" fill="var(--tt-bg)" stroke="var(--tt-bg)" stroke-width="3.2"/><path d="M15.4 16.8l5-5 1.7 1.7-5 5-2.2.5.5-2.2z" fill="var(--tt-bg)"/>',
     ];
     return '<svg class="icon ' . $cls . '" viewBox="0 0 24 24" aria-hidden="true">' . ($p[$name] ?? '') . '</svg>';
 }
@@ -76,25 +80,31 @@ function rail_items(array $u): array
     switch ($u['role']) {
         case 'student':
             return [
+                'Attendance' => [['7-attendance/my.php', 'My attendance', 'qr'], ['7-attendance/checkin.php', 'Check in', 'check']],
                 'Student records' => [['2-student-records/overview.php', 'My portal', 'dashboard'], ['2-student-records/documents.php', 'My documents', 'panel'], ['2-student-records/requests.php', 'Correction requests', 'edit']],
                 'Enrollment' => [['5-enrollment/enroll.php', 'Enroll in classes', 'plus'], ['5-enrollment/cor.php', 'Registration and fees', 'ticket']],
                 'Classes and scheduling' => [['4-classes-scheduling/schedule.php', 'My schedule', 'clock'], ['4-classes-scheduling/exams.php', 'Exam schedule', 'calendar']],
                 'Courses and grades' => [['3-courses-grades/records.php', 'My grades', 'cap'], ['3-courses-grades/checklist.php', 'Curriculum checklist', 'check'], ['3-courses-grades/transcript.php', 'Transcript', 'print']],
+                'Faculty evaluation' => [['7-faculty-evaluation/evaluate.php', 'Evaluate my instructors', 'check']],
                 'Accounts' => $mine,
             ];
         case 'instructor':
             return [
+                'Attendance' => [['7-attendance/attendance.php', 'QR attendance', 'qr']],
                 'Courses and grades' => [['3-courses-grades/grades.php', 'My classes and grades', 'cap']],
                 'Student records' => [['2-student-records/advisees.php', 'My advisees', 'users']],
                 'Classes and scheduling' => [['4-classes-scheduling/exams.php', 'Exam schedule', 'calendar']],
+                'Faculty evaluation' => [['7-faculty-evaluation/results.php', 'My evaluations', 'grid']],
                 'Accounts' => $mine,
             ];
         case 'chair':
             return [
+                'Attendance' => [['7-attendance/attendance.php', 'QR attendance', 'qr']],
                 'Courses and grades' => [['3-courses-grades/grades.php', 'Grades to approve', 'cap'], ['3-courses-grades/standing.php', "Standing and dean's list", 'layers']],
                 'Student records' => [['2-student-records/advisees.php', 'My advisees', 'users']],
                 'Enrollment' => [['5-enrollment/registrations.php', 'Registrations', 'ticket']],
                 'Classes and scheduling' => [['4-classes-scheduling/rooms.php', 'Rooms and instructors', 'door'], ['4-classes-scheduling/exams.php', 'Exam schedule', 'calendar']],
+                'Faculty evaluation' => [['7-faculty-evaluation/results.php', 'Faculty evaluations', 'grid']],
                 'Accounts' => $mine,
             ];
         case 'cashier':
@@ -107,11 +117,13 @@ function rail_items(array $u): array
     $accounts = [['1-accounts/audit.php', 'Audit log', 'shield'], ['1-accounts/account.php', 'My account', 'user']];
     if ($u['role'] === 'super_admin') array_unshift($accounts, ['1-accounts/users.php', 'Staff accounts', 'key'], ['1-accounts/outbox.php', 'Mail outbox', 'share']);
     return [
+        'Attendance' => [['7-attendance/attendance.php', 'QR attendance', 'qr']],
         'Student records' => [['2-student-records/dashboard.php', 'Dashboard', 'dashboard'], ['2-student-records/students.php', 'Students', 'users'], ['2-student-records/documents.php', 'Documents', 'panel'], ['2-student-records/requests.php', 'Correction requests', 'edit'], ['2-student-records/holds.php', 'Holds', 'pause']],
         'Courses and grades' => [['3-courses-grades/courses.php', 'Courses', 'book'], ['3-courses-grades/grades.php', 'Grades', 'cap'], ['3-courses-grades/curricula.php', 'Curricula', 'grid'], ['3-courses-grades/standing.php', "Standing and dean's list", 'layers']],
         'Classes and scheduling' => [['4-classes-scheduling/sections.php', 'Classes and schedules', 'calendar'], ['4-classes-scheduling/rooms.php', 'Rooms and instructors', 'door'], ['4-classes-scheduling/exams.php', 'Exam schedule', 'clock']],
         'Enrollment' => [['5-enrollment/registrations.php', 'Registrations', 'ticket'], ['5-enrollment/windows.php', 'Enlistment schedule', 'clock'], ['5-enrollment/payments.php', 'Payments', 'download']],
         'Terms and programs' => [['6-terms-programs/terms.php', 'Terms and programs', 'layers'], ['6-terms-programs/reports.php', 'Reports', 'grid']],
+        'Faculty evaluation' => [['7-faculty-evaluation/manage.php', 'Periods and questions', 'edit'], ['7-faculty-evaluation/results.php', 'Results', 'grid']],
         'Accounts' => $accounts,
     ];
 }

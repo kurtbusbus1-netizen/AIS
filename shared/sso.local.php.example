@@ -1,0 +1,4 @@
+<?php
+return [
+    'shared_key' => 'CHANGE_ME_64_HEX_SHARED_KEY',
+];

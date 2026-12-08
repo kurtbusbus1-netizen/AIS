@@ -1,0 +1,11 @@
+<?php
+return [
+    'apps_script_url' => '',
+    'apps_script_key' => 'CHANGE_ME_APPS_SCRIPT_KEY',
+    'host'            => '',
+    'port'            => 587,
+    'user'            => '',
+    'pass'            => '',
+    'from'            => '',
+    'from_name'       => 'Student Information System',
+];

@@ -1,9 +1,13 @@
 # Local secrets and config
 shared/smtp.local.php
+shared/sso.local.php
 *.local.php
+.env
 
-# SQLite databases and backups
+# SQLite databases, runtime registries, and backups
 database/*.sqlite
+database/sso_tokens.sqlite
+database/modules.json
 *.sqlite
 *.sqlite3
 *.db
@@ -13,11 +17,12 @@ database/*.sqlite
 database/backup-*
 *.bak
 
-# Runtime logs, uploads, sessions, and cache
+# Runtime logs, uploads, sessions, tunnel files, and cache
 database/logs/
 database/uploads/
 logs/
 uploads/
 sessions/
 cache/
+tools/PUBLIC-URL.txt
 *.log

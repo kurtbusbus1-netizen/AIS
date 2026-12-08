@@ -21,7 +21,7 @@ function run_migrations(): void
 {
     db()->exec("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)");
     $v = (int)meta_get('schema_version', '0');
-    $steps = [1 => 'migration_official_v1', 2 => 'migration_demo_extras', 3 => 'migration_email_verification', 4 => 'migration_logic_indexes'];
+    $steps = [1 => 'migration_official_v1', 2 => 'migration_demo_extras', 3 => 'migration_email_verification', 4 => 'migration_logic_indexes', 5 => 'migration_faculty_evaluation', 6 => 'migration_attendance'];
     foreach ($steps as $n => $fn) {
         if ($v >= $n) continue;
         // Table rebuilds need foreign keys off (they can't be toggled inside a transaction)
@@ -277,4 +277,108 @@ function migration_logic_indexes(): void
     if (!q_val("SELECT 1 FROM payments GROUP BY or_no HAVING COUNT(*) > 1 LIMIT 1")) {
         db()->exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_or_no ON payments (or_no)");
     }
+}
+
+/** Faculty evaluation (module 7): periods per term, a question bank, and anonymous responses. */
+function migration_faculty_evaluation(): void
+{
+    $x = fn(string $sql) => db()->exec($sql);
+    $x("CREATE TABLE IF NOT EXISTS eval_periods (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        term_id     INTEGER NOT NULL UNIQUE REFERENCES terms(id) ON DELETE CASCADE,
+        is_open     INTEGER NOT NULL DEFAULT 0,
+        closes_on   TEXT    NULL,
+        opened_at   TEXT    NULL,
+        created_at  TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+    )");
+    $x("CREATE TABLE IF NOT EXISTS eval_questions (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        category    TEXT    NOT NULL,
+        text        TEXT    NOT NULL,
+        kind        TEXT    NOT NULL DEFAULT 'rating' CHECK (kind IN ('rating','comment')),
+        sort_order  INTEGER NOT NULL DEFAULT 0,
+        is_active   INTEGER NOT NULL DEFAULT 1
+    )");
+    // Who has evaluated which class (never what they answered), so nobody evaluates a class twice
+    $x("CREATE TABLE IF NOT EXISTS eval_submissions (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id   INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        section_id   INTEGER NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+        term_id      INTEGER NOT NULL,
+        submitted_at TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
+        UNIQUE (student_id, section_id)
+    )");
+    // What was answered (no student id, date only), so answers cannot be traced back to a student
+    $x("CREATE TABLE IF NOT EXISTS eval_responses (
+        id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+        section_id         INTEGER NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+        term_id            INTEGER NOT NULL,
+        instructor_user_id INTEGER NULL,
+        instructor_name    TEXT    NULL,
+        created_on         TEXT    NOT NULL
+    )");
+    $x("CREATE TABLE IF NOT EXISTS eval_answers (
+        response_id INTEGER NOT NULL REFERENCES eval_responses(id) ON DELETE CASCADE,
+        question_id INTEGER NOT NULL REFERENCES eval_questions(id),
+        rating      INTEGER NULL CHECK (rating IS NULL OR (rating BETWEEN 1 AND 5)),
+        comment     TEXT    NULL,
+        PRIMARY KEY (response_id, question_id)
+    )");
+    $x("CREATE INDEX IF NOT EXISTS idx_eval_resp_section ON eval_responses (section_id)");
+    $x("CREATE INDEX IF NOT EXISTS idx_eval_sub_section ON eval_submissions (section_id)");
+
+    // Starter questions (the registrar can edit, add, hide, or reorder them)
+    if (!(int)q_val("SELECT COUNT(*) FROM eval_questions")) {
+        $qs = [
+            ['Teaching and subject mastery', 'The instructor shows a strong understanding of the subject.', 'rating'],
+            ['Teaching and subject mastery', 'The instructor explains lessons clearly and in an organized way.', 'rating'],
+            ['Teaching and subject mastery', 'The instructor connects lessons to real situations and examples.', 'rating'],
+            ['Communication', 'The instructor communicates clearly and listens to questions.', 'rating'],
+            ['Communication', 'The instructor gives feedback that helps me improve.', 'rating'],
+            ['Class management', 'The instructor starts and ends class on time.', 'rating'],
+            ['Class management', 'The instructor uses class time well and follows the course outline.', 'rating'],
+            ['Fairness and assessment', 'Exams, quizzes, and requirements match what was taught.', 'rating'],
+            ['Fairness and assessment', 'The instructor grades fairly and returns results on time.', 'rating'],
+            ['Professionalism', 'The instructor treats students with respect.', 'rating'],
+            ['Professionalism', 'The instructor is available for consultation when needed.', 'rating'],
+            ['Comments', 'What does the instructor do well?', 'comment'],
+            ['Comments', 'What could the instructor do better?', 'comment'],
+        ];
+        foreach ($qs as $i => [$cat, $text, $kind]) {
+            q("INSERT INTO eval_questions (category, text, kind, sort_order) VALUES (?, ?, ?, ?)", [$cat, $text, $kind, ($i + 1) * 10]);
+        }
+    }
+}
+
+/** QR attendance: a session per class meeting, one record per student per session, and personal QR cards. */
+function migration_attendance(): void
+{
+    $x = fn(string $sql) => db()->exec($sql);
+    $x("CREATE TABLE IF NOT EXISTS attendance_sessions (
+        id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+        section_id         INTEGER NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+        meeting_date       TEXT    NOT NULL,                      -- YYYY-MM-DD
+        topic              TEXT    NULL,
+        late_after_minutes INTEGER NOT NULL DEFAULT 15,
+        secret             TEXT    NOT NULL,                      -- signs the rotating QR tokens
+        opened_by          INTEGER NULL REFERENCES users(id) ON DELETE SET NULL,
+        started_at         TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
+        closed_at          TEXT    NULL
+    )");
+    $x("CREATE INDEX IF NOT EXISTS idx_att_sessions_section ON attendance_sessions (section_id, meeting_date)");
+    $x("CREATE TABLE IF NOT EXISTS attendance_records (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id    INTEGER NOT NULL REFERENCES attendance_sessions(id) ON DELETE CASCADE,
+        student_id    INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        status        TEXT    NOT NULL CHECK (status IN ('present','late','absent','excused')),
+        method        TEXT    NOT NULL DEFAULT 'qr' CHECK (method IN ('qr','code','card','manual','auto')),
+        checked_in_at TEXT    NULL,
+        marked_by     INTEGER NULL REFERENCES users(id) ON DELETE SET NULL,
+        ip            TEXT    NULL,
+        updated_at    TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
+        UNIQUE (session_id, student_id)
+    )");
+    $x("CREATE INDEX IF NOT EXISTS idx_att_records_student ON attendance_records (student_id)");
+    // Personal attendance cards: raising the number makes a lost card stop working
+    if (!has_column('students', 'att_card_rev')) $x("ALTER TABLE students ADD COLUMN att_card_rev INTEGER NOT NULL DEFAULT 1");
 }

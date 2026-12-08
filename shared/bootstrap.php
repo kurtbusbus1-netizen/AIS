@@ -202,7 +202,7 @@ function base_url(): string
     static $base = null;
     if ($base === null) {
         $dir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
-        $dir = preg_replace('#/(1-accounts|2-student-records|3-courses-grades|4-classes-scheduling|5-enrollment|6-terms-programs|shared|database)$#', '', $dir);
+        $dir = preg_replace('#/(1-accounts|2-student-records|3-courses-grades|4-classes-scheduling|5-enrollment|6-terms-programs|7-faculty-evaluation|7-attendance|shared|database)$#', '', $dir);
         $base = rtrim($dir, '/');
     }
     return $base;
